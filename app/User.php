@@ -2,50 +2,31 @@
 
 namespace App;
 
-use Illuminate\Notifications\Notifiable;
-use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Notifications\Notifiable;
+use Laravel\Sanctum\HasApiTokens;
 use Spatie\Permission\Traits\HasRoles;
 
+// Tetap di namespace App: kolom model_type pada basis data lama berisi "App\User".
 class User extends Authenticatable
 {
-    use Notifiable;
-    use HasRoles;
+    use HasApiTokens, HasRoles, Notifiable;
 
-    /**
-     * The attributes that are mass assignable.
-     *
-     * @var array
-     */
-    protected $fillable = [
-        'name', 'email', 'password', 'role_id',
+    public const PERAN = [
+        'admin' => 'Admin',
+        'petugas' => 'Petugas pendaftaran',
+        'medis' => 'Tenaga medis',
+        'kasir' => 'Kasir',
     ];
 
-    /**
-     * The attributes that should be hidden for arrays.
-     *
-     * @var array
-     */
-    protected $hidden = [
-        'password', 'remember_token',
-    ];
+    protected $guard_name = 'web';
 
-    /**
-     * The attributes that should be cast to native types.
-     *
-     * @var array
-     */
-    protected $casts = [
-        'email_verified_at' => 'datetime',
-    ];
+    protected $fillable = ['name', 'email', 'password'];
 
-    public function role()
+    protected $hidden = ['password', 'remember_token'];
+
+    protected function casts(): array
     {
-        return $this->belongsTo(Role::class);
-    }
-
-    public function hasPermission($permission)
-    {
-        return $this->role->permissions()->where('name', $permission)->first() ?: false;
+        return ['email_verified_at' => 'datetime', 'password' => 'hashed'];
     }
 }

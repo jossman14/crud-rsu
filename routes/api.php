@@ -1,70 +1,36 @@
 <?php
 
-use App\Http\Controllers\DatasController;
-use Illuminate\Http\Request;
+use App\Http\Controllers\BayarsController;
+use App\Http\Controllers\DaftarsController;
+use App\Http\Controllers\DoktersController;
+use App\Http\Controllers\InapsController;
+use App\Http\Controllers\PasiensController;
+use App\Http\Controllers\PerawatsController;
+use App\Http\Controllers\RuangsController;
+use App\Http\Controllers\ShiftsController;
+use Illuminate\Support\Facades\Route;
 
 /*
-|--------------------------------------------------------------------------
-| API Routes
-|--------------------------------------------------------------------------
-|
-| Here is where you can register API routes for your application. These
-| routes are loaded by the RouteServiceProvider within a group which
-| is assigned the "api" middleware group. Enjoy building your API!
-|
+| Semua rute API memerlukan token (php artisan api:token) dan mengikuti hak peran pemiliknya.
+| path => [controller, hak lihat, hak tambah, hak ubah, hak hapus]
 */
+Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
+    $master = ['staf', 'master.kelola', 'master.kelola', 'master.kelola'];
 
-Route::get("/data", "DatasController@get");
-Route::get("/data/{id}", "DatasController@getById");
-Route::post("/data", "DatasController@post");
-Route::put("/data/{id}", "DatasController@put");
-Route::delete("/data/{id}", "DatasController@delete");
-
-//dokter
-Route::get("/dokter", "DoktersController@get");
-Route::get("/dokter/{id}", "DoktersController@getById");
-Route::post("/dokter", "DoktersController@post");
-Route::put("/dokter/{id}", "DoktersController@put");
-Route::delete("/dokter/{id}", "DoktersController@delete");
-
-//perawat
-Route::get("/perawat", "PerawatsController@get");
-Route::get("/perawat/{id}", "PerawatsController@getById");
-Route::post("/perawat", "PerawatsController@post");
-Route::put("/perawat/{id}", "PerawatsController@put");
-Route::delete("/perawat/{id}", "PerawatsController@delete");
-
-//ruang
-Route::get("/ruang", "RuangsController@get");
-Route::get("/ruang/{id}", "RuangsController@getById");
-Route::post("/ruang", "RuangsController@post");
-Route::put("/ruang/{id}", "RuangsController@put");
-Route::delete("/ruang/{id}", "RuangsController@delete");
-
-//inap
-Route::get("/inap", "InapsController@get");
-Route::get("/inap/{id}", "InapsController@getById");
-Route::post("/inap", "InapsController@post");
-Route::put("/inap/{id}", "InapsController@put");
-Route::delete("/inap/{id}", "InapsController@delete");
-
-//bayar
-Route::get("/bayar", "BayarsController@get");
-Route::get("/bayar/{id}", "BayarsController@getById");
-Route::post("/bayar", "BayarsController@post");
-Route::put("/bayar/{id}", "BayarsController@put");
-Route::delete("/bayar/{id}", "BayarsController@delete");
-
-//shift
-Route::get("/shift", "ShiftsController@get");
-Route::get("/shift/{id}", "ShiftsController@getById");
-Route::post("/shift", "ShiftsController@post");
-Route::put("/shift/{id}", "ShiftsController@put");
-Route::delete("/shift/{id}", "ShiftsController@delete");
-
-//daftar
-Route::get("/daftar", "DaftarsController@get");
-Route::get("/daftar/{id}", "DaftarsController@getById");
-Route::post("/daftar", "DaftarsController@post");
-Route::put("/daftar/{id}", "DaftarsController@put");
-Route::delete("/daftar/{id}", "DaftarsController@delete");
+    foreach ([
+        'data' => [PasiensController::class, 'pasien.lihat', 'antrean.daftar', 'pasien.ubah', 'pasien.hapus'],
+        'daftar' => [DaftarsController::class, 'pasien.lihat', 'antrean.daftar', 'pasien.ubah', 'antrean.daftar'],
+        'dokter' => [DoktersController::class, ...$master],
+        'perawat' => [PerawatsController::class, ...$master],
+        'ruang' => [RuangsController::class, ...$master],
+        'shift' => [ShiftsController::class, ...$master],
+        'inap' => [InapsController::class, 'inap', 'inap', 'inap', 'inap'],
+        'bayar' => [BayarsController::class, 'bayar', 'bayar', 'bayar', 'bayar'],
+    ] as $path => [$controller, $lihat, $tambah, $ubah, $hapus]) {
+        Route::get($path, [$controller, 'get'])->middleware("can:$lihat");
+        Route::get("$path/{id}", [$controller, 'getById'])->middleware("can:$lihat");
+        Route::post($path, [$controller, 'post'])->middleware("can:$tambah");
+        Route::put("$path/{id}", [$controller, 'put'])->middleware("can:$ubah");
+        Route::delete("$path/{id}", [$controller, 'delete'])->middleware("can:$hapus");
+    }
+});
