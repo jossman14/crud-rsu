@@ -1,120 +1,76 @@
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
-
+<html lang="id">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-
-    <!-- CSRF Token -->
-    <meta name="csrf-token" content="{{ csrf_token() }}">
-
-
-
-
-    <title>@yield('judulSitus')</title>
-    <meta content="Sistem Informasi Rumah Sakit" name="description" />
-    <meta content="Tanzilal Mustaqim" name="author" />
-
-    <!-- App favicon -->
-    <link rel="shortcut icon" href="../../layout/assets/images/favicon.png">
-    @yield('css')
-
-    <link href="../../layout/assets/plugins/jvectormap/jquery-jvectormap-2.0.2.css" rel="stylesheet">
-    <!-- DataTables -->
-    <link href="../../layout/assets/plugins/datatables/dataTables.bootstrap4.min.css" rel="stylesheet"
-        type="text/css" />
-    <link href="../../layout/assets/plugins/datatables/buttons.bootstrap4.min.css" rel="stylesheet" type="text/css" />
-    <!-- Responsive datatable examples -->
-    <link href="../../layout/assets/plugins/datatables/responsive.bootstrap4.min.css" rel="stylesheet"
-        type="text/css" />
-    <!-- App css -->
-    <link href="../../layout/assets/css/bootstrap.min.css" rel="stylesheet" type="text/css" />
-    <link href="../../css/app.css" rel="stylesheet" type="text/css" />
-    <link href="../../layout/assets/css/icons.css" rel="stylesheet" type="text/css" />
-    <link href="../../layout/assets/css/metismenu.min.css" rel="stylesheet" type="text/css" />
-    <link href="../../layout/assets/css/style.css" rel="stylesheet" type="text/css" />
-    <!-- Styles -->
-    {{-- <link href="{{ asset('css/app.css') }}" rel="stylesheet"> --}}
-    <style>
-        .bgGan {
-            background: rgb(70, 103, 250);
-            background: linear-gradient(31deg,
-                    rgba(70, 103, 250, 1) 37%,
-                    rgba(70, 170, 250, 1) 100%);
-        }
-    </style>
+    <meta name="color-scheme" content="light dark">
+    <title>@yield('judul') · {{ config('app.name') }}</title>
+    <link rel="icon" href="{{ asset('favicon.svg') }}" type="image/svg+xml">
+    <link rel="icon" href="{{ asset('favicon.ico') }}" sizes="32x32">
+    <link rel="apple-touch-icon" href="{{ asset('apple-touch-icon.png') }}">
+    <link rel="preload" href="{{ asset('fonts/atkinson-hyperlegible-next.woff2') }}" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="{{ asset('css/app.css') }}?v={{ filemtime(public_path('css/app.css')) }}">
+    <script src="{{ asset('js/app.js') }}?v={{ filemtime(public_path('js/app.js')) }}" defer></script>
 </head>
-
 <body>
-    {{-- <div id="app">
-        <nav class="navbar navbar-expand-md navbar-light bg-white shadow-sm">
-            <div class="container">
-                <a class="navbar-brand" href="{{ url('/') }}">
-    {{ config('app.name', 'Laravel') }}
+<a class="lompat" href="#isi">Langsung ke isi</a>
+<header class="kepala">
+    <a class="merek" href="{{ auth()->check() ? url('/dash') : url('/') }}">
+        <svg aria-hidden="true" viewBox="0 0 24 24" width="28" height="28"><rect width="24" height="24" rx="5" fill="currentColor"/><path d="M10 5h4v5h5v4h-5v5h-4v-5H5v-4h5z" fill="var(--kepala)"/></svg>
+        <span>{{ config('app.name') }}</span>
     </a>
-    <button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#navbarSupportedContent"
-        aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="{{ __('Toggle navigation') }}">
-        <span class="navbar-toggler-icon"></span>
-    </button>
-
-    <div class="collapse navbar-collapse" id="navbarSupportedContent">
-        <!-- Left Side Of Navbar -->
-        <ul class="navbar-nav mr-auto">
-
-        </ul>
-
-        <!-- Right Side Of Navbar -->
-        <ul class="navbar-nav ml-auto">
-            <!-- Authentication Links -->
-            @guest
-            <li class="nav-item">
-                <a class="nav-link" href="{{ route('login') }}">{{ __('Login') }}</a>
-            </li>
-            @if (Route::has('register'))
-            <li class="nav-item">
-                <a class="nav-link" href="{{ route('register') }}">{{ __('Register') }}</a>
-            </li>
-            @endif
-            @else
-            <li class="nav-item dropdown">
-                <a id="navbarDropdown" class="nav-link dropdown-toggle" href="#" role="button" data-toggle="dropdown"
-                    aria-haspopup="true" aria-expanded="false" v-pre>
-                    {{ Auth::user()->name }} <span class="caret"></span>
-                </a>
-
-                <div class="dropdown-menu dropdown-menu-right" aria-labelledby="navbarDropdown">
-                    <a class="dropdown-item" href="{{ route('logout') }}" onclick="event.preventDefault();
-                                                     document.getElementById('logout-form').submit();">
-                        {{ __('Logout') }}
-                    </a>
-
-                    <form id="logout-form" action="{{ route('logout') }}" method="POST" style="display: none;">
-                        @csrf
-                    </form>
-                </div>
-            </li>
-            @endguest
-        </ul>
-    </div>
-    </div>
-    </nav>
-
-    <main class="py-4">
-        @yield('content')
-    </main>
-    </div> --}}
-    @yield('content')
-    <!-- jQuery  -->
-    <script src="../../layout/assets/js/jquery.min.js"></script>
-    <script src="../../layout/assets/js/bootstrap.bundle.min.js"></script>
-    <script src="../../layout/assets/js/metisMenu.min.js"></script>
-    <script src="../../layout/assets/js/waves.min.js"></script>
-    <script src="../../layout/assets/js/jquery.slimscroll.min.js"></script>
-
-    <!-- App js -->
-    <script src="../../layout/assets/js/app.js"></script>
-    @yield('js')
-
+    @auth
+        <button type="button" class="tombol-menu" aria-expanded="false" aria-controls="menu" hidden>Menu</button>
+        <nav id="menu" class="menu" aria-label="Utama">
+            @php
+                $menu = [
+                    ['staf', 'dash', 'Ringkasan'],
+                    ['pasien.lihat', 'daftar', 'Antrean'],
+                    ['pasien.lihat', 'pasien', 'Pasien'],
+                    ['inap', 'inap', 'Rawat inap'],
+                    ['bayar', 'bayar', 'Pembayaran'],
+                    ['staf', 'dokter', 'Dokter'],
+                    ['staf', 'perawat', 'Perawat'],
+                    ['staf', 'poli', 'Poli'],
+                    ['staf', 'ruang', 'Ruang'],
+                    ['staf', 'spesialisasi', 'Spesialisasi'],
+                    ['staf', 'shift', 'Shift'],
+                    ['akun', 'register', 'Akun'],
+                    ['akun', 'log-audit', 'Log audit'],
+                ];
+            @endphp
+            <ul>
+                @foreach ($menu as [$hak, $path, $label])
+                    @can($hak)
+                        <li><a href="{{ url($path) }}" @if (request()->is($path, "$path/*") || ($path === 'daftar' && request()->is('daftar_*'))) aria-current="page" @endif>{{ $label }}</a></li>
+                    @endcan
+                @endforeach
+            </ul>
+            <form method="post" action="{{ route('logout') }}" class="keluar">
+                @csrf
+                <span>{{ auth()->user()->name }}</span>
+                <button type="submit" class="tombol polos">Keluar</button>
+            </form>
+        </nav>
+    @else
+        <a class="tombol polos ke-masuk" href="{{ route('login') }}">Masuk petugas</a>
+    @endauth
+</header>
+<main id="isi" tabindex="-1">
+    @if (session('hasil'))
+        <p class="pesan sukses" role="status"><strong>Berhasil:</strong> {{ session('hasil') }}</p>
+    @endif
+    @if ($errors->any())
+        <div class="pesan galat" role="alert" tabindex="-1" data-fokus>
+            <p><strong>Gagal:</strong> periksa kembali isian berikut.</p>
+            <ul>
+                @foreach ($errors->getMessages() as $nama => $daftarPesan)
+                    <li><a href="#{{ $nama }}">{{ $daftarPesan[0] }}</a></li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
+    @yield('isi')
+</main>
 </body>
-
 </html>
