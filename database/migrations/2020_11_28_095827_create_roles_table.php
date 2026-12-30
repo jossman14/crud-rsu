@@ -13,6 +13,11 @@ class CreateRolesTable extends Migration
      */
     public function up()
     {
+        // Tabel ini sudah dibuat migrasi spatie (2020_11_24); tanpa penjaga ini migrasi dari nol gagal.
+        if (Schema::hasTable('roles')) {
+            return;
+        }
+
         Schema::create('roles', function (Blueprint $table) {
             $table->bigIncrements('id');
             $table->string("name", 20);
@@ -27,6 +32,9 @@ class CreateRolesTable extends Migration
      */
     public function down()
     {
-        Schema::dropIfExists('roles');
+        // Jangan hapus tabel milik spatie saat rollback.
+        if (! Schema::hasColumn('roles', 'guard_name')) {
+            Schema::dropIfExists('roles');
+        }
     }
 }

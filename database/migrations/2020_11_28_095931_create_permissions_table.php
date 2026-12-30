@@ -13,6 +13,11 @@ class CreatePermissionsTable extends Migration
      */
     public function up()
     {
+        // Tabel ini sudah dibuat migrasi spatie (2020_11_24); tanpa penjaga ini migrasi dari nol gagal.
+        if (Schema::hasTable('permissions')) {
+            return;
+        }
+
         Schema::create('permissions', function (Blueprint $table) {
             $table->bigIncrements('id');
             $table->string("name", 30);
@@ -27,6 +32,9 @@ class CreatePermissionsTable extends Migration
      */
     public function down()
     {
-        Schema::dropIfExists('permissions');
+        // Jangan hapus tabel milik spatie saat rollback.
+        if (! Schema::hasColumn('permissions', 'guard_name')) {
+            Schema::dropIfExists('permissions');
+        }
     }
 }

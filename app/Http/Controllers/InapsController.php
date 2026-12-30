@@ -5,247 +5,78 @@ namespace App\Http\Controllers;
 use App\Inap;
 use App\Pasien;
 use App\Ruang;
-use Illuminate\Http\Request;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
-class InapsController extends Controller
+class InapsController extends DataController
 {
-    /** 
-     * Display a listing of the resource.
-     *
-     * @return \Illuminate\Http\Response
-     */
-    public function index()
+    protected string $model = Inap::class;
+
+    protected string $rute = 'inap';
+
+    protected string $judul = 'Rawat inap';
+
+    protected array $relasi = ['pasien', 'ruang'];
+
+    protected function kolom(?Model $data = null): array
     {
-        $inap = Inap::with('pasien', "ruang")->get();
-        // return $inap;
-        return view("inap.index", ["inap" => $inap]);
+        // Formulir hanya menawarkan ruang kosong dan pasien yang belum dirawat.
+        $lain = fn (string $kolom) => Inap::when($data, fn ($q) => $q->whereKeyNot($data->id))->pluck($kolom);
+
+        return [
+            'id_pasien' => [
+                'label' => 'Pasien', 'jenis' => 'select',
+                'opsi' => fn () => Pasien::whereNotIn('id', $lain('id_pasien'))->latest('id')->get()
+                    ->mapWithKeys(fn ($p) => [$p->id => "{$p->nama_pasien} (lahir {$p->tgl_lahir})"])->all(),
+                'tampil' => fn ($i) => $i->pasien?->nama_pasien,
+                'aturan' => self::rujukan($data, 'id_pasien', 'pasien'),
+            ],
+            'id_ruang' => [
+                'label' => 'Ruang', 'jenis' => 'select',
+                'opsi' => fn () => Ruang::whereNotIn('id', $lain('id_ruang'))->orderBy('nama_ruang')->get()
+                    ->mapWithKeys(fn ($r) => [$r->id => "{$r->nama_ruang} ({$r->nama_gedung})"])->all(),
+                'tampil' => fn ($i) => $i->ruang?->nama_ruang,
+                'aturan' => self::rujukan($data, 'id_ruang', 'ruang'),
+            ],
+        ];
     }
 
-    /**
-     * Show the form for creating a new resource.
-     *
-     * @return \Illuminate\Http\Response
-     */
-    public function create()
+    protected function simpan(Model $data, array $isi): Model
     {
-        // $inap = Inap::with('pasien', "ruang")->where("terpakai", 1)->get();
-        $pasien = Pasien::where("dirawat", 0)->get();
-        $ruang = Ruang::where("terpakai", 0)->get();
-        // return $ruang;
+        DB::transaction(function () use ($data, $isi) {
+            $lama = [$data->id_pasien, $data->id_ruang];
+            $data->fill($isi);
 
-        return view("inap.create", compact("pasien", "ruang"));
-    }
-
-    /**
-     * Store a newly created resource in storage.
-     *
-     * @param  \Illuminate\Http\Request  $request
-     * @return \Illuminate\Http\Response
-     */
-    public function store(Request $request)
-    {
-        $pasien = Pasien::where("id", $request->id_pasien)->first();
-
-        if ($pasien->dirawat == 0) {
-            $pasien->dirawat = 1;
-        } else {
-            $pasien->dirawat = 0;
-        }
-        $pasien->save();
-
-        $ruang = Ruang::where("id", $request->id_ruang)->first();
-
-        if ($ruang->terpakai == 0) {
-            $ruang->terpakai = 1;
-        } else {
-            $ruang->terpakai = 0;
-        }
-        $ruang->save();
-
-        Inap::create($request->all());
-
-        return redirect("/inap")->with("hasil", "Data Berhasil ditambahkan!");
-    }
-
-    /**
-     * Display the specified resource.
-     *
-     * @param  \App\Inap  $inap
-     * @return \Illuminate\Http\Response
-     */
-    public function show(Inap $inap)
-    {
-        $inap = Inap::with('pasien', "ruang")->first();
-        return view('inap.show', compact('inap'));
-    }
-
-    /**
-     * Show the form for editing the specified resource.
-     *
-     * @param  \App\Inap  $inap
-     * @return \Illuminate\Http\Response
-     */
-    public function edit(Inap $inap)
-    {
-        $pasien = Pasien::all();
-        $ruang = Ruang::all();
-
-        return view('inap.edit', compact('inap', "pasien", "ruang"));
-    }
-
-    /**
-     * Update the specified resource in storage.
-     *
-     * @param  \Illuminate\Http\Request  $request
-     * @param  \App\Inap  $inap
-     * @return \Illuminate\Http\Response
-     */
-    public function update(Request $request, Inap $inap)
-    {
-
-        Inap::where("id", $inap->id)
-            ->update([
-                "id_pasien" => $request->id_pasien ? $request->id_pasien : $inap->id_pasien,
-                "id_ruang" => $request->id_ruang ? $request->id_ruang : $inap->id_ruang
-            ]);
-
-        if ($inap->id_pasien != $request->id_pasien) {
-            $pasien = Pasien::where("id", $inap->id_pasien)->first();
-
-            if ($pasien->dirawat == 0) {
-                $pasien->dirawat = 1;
-            } else {
-                $pasien->dirawat = 0;
+            // Kunci baris ruang lalu periksa, agar dua petugas tidak mengisi ruang yang sama.
+            Ruang::whereKey($data->id_ruang)->lockForUpdate()->first();
+            foreach (['id_pasien' => 'Pasien ini sedang dirawat inap.', 'id_ruang' => 'Ruang ini sedang terisi.'] as $kolom => $pesan) {
+                if (Inap::whereKeyNot($data->id ?? 0)->where($kolom, $data->$kolom)->exists()) {
+                    throw ValidationException::withMessages([$kolom => $pesan]);
+                }
             }
-            $pasien->save();
-
-            $pasien = Pasien::where("id", $request->id_pasien)->first();
-
-            if ($pasien->dirawat == 0) {
-                $pasien->dirawat = 1;
-            } else {
-                $pasien->dirawat = 0;
-            }
-            $pasien->save();
-        }
-
-        if ($request->id_ruang != $inap->id_ruang) {
-            $ruang = Ruang::where("id", $inap->id_ruang)->first();
-
-            if ($ruang->terpakai == 0) {
-                $ruang->terpakai = 1;
-            } else {
-                $ruang->terpakai = 0;
-            }
-            $ruang->save();
-
-            $ruang = Ruang::where("id", $request->id_ruang)->first();
-
-            if ($ruang->terpakai == 0) {
-                $ruang->terpakai = 1;
-            } else {
-                $ruang->terpakai = 0;
-            }
-            $ruang->save();
-        }
-
-
-        return redirect("/inap")->with("hasil", "selamat data anda berhasil diedit!");
-    }
-
-    /**
-     * Remove the specified resource from storage.
-     *
-     * @param  \App\Inap  $inap
-     * @return \Illuminate\Http\Response
-     */
-    public function destroy(Inap $inap)
-    {
-        $pasien = Pasien::where("id", $inap->id_pasien)->first();
-
-        if ($pasien->dirawat == 0) {
-            $pasien->dirawat = 1;
-        } else {
-            $pasien->dirawat = 0;
-        }
-        $pasien->save();
-
-        $ruang = Ruang::where("id", $inap->id_ruang)->first();
-
-        if ($ruang->terpakai == 0) {
-            $ruang->terpakai = 1;
-        } else {
-            $ruang->terpakai = 0;
-        }
-        $ruang->save();
-
-        Inap::destroy($inap->id);
-        return redirect("/inap")->with("hasil", "selamat data anda berhasil dihapus!");
-    }
-
-    public function get()
-    {
-        $data = Inap::all();
-
-        return response()->json([
-            "pesan" => "Success",
-            "data" => $data
-        ]);
-    }
-    public function getById($id)
-    {
-        $data = Inap::where("id", $id)->get();
-
-        return response()->json([
-            "pesan" => "Success",
-            "data" => $data
-        ]);
-    }
-    public function post(Request $request)
-    {
-
-
-        $data = Inap::create($request->all());
-
-        return response()->json([
-            "pesan" => "behasil gan pesan post",
-            "data" => $data
-        ]);
-    }
-    public function put($id, Request $request)
-    {
-        $data = Inap::where("id", $id)->first();
-
-        if ($data) {
-            $data->id_ruang = $request->id_ruang ? $request->id_ruang : $data->id_ruang;
-            $data->id_pasien = $request->id_pasien ? $request->id_pasien : $data->id_pasien;
-
 
             $data->save();
+            $this->selaraskan([$lama[0], $data->id_pasien], [$lama[1], $data->id_ruang]);
+        });
 
-            return response()->json([
-                "pesan" => "behasil gan pesan put",
-                "data" => $data
-            ]);
-        } else {
-            return response()->json([
-                "pesan" => "gagal gan pesan put"
-            ], 400);
-        }
+        return $data;
     }
-    public function delete($id)
-    {
-        $data = Inap::where("id", $id)->first();
 
-        if ($data) {
-            $data->delete();
-            return response()->json([
-                "pesan" => "behasil gan pesan delete",
-            ]);
-        } else {
-            return response()->json([
-                "pesan" => "gagal gan pesan put"
-            ], 400);
+    protected function hapus(Model $data): void
+    {
+        $data->delete();
+        $this->selaraskan([$data->id_pasien], [$data->id_ruang]);
+    }
+
+    /** Tanda dirawat/terpakai dihitung dari baris rawat inap, bukan dibalik-balik. */
+    private function selaraskan(array $pasien, array $ruang): void
+    {
+        foreach (array_unique(array_filter($pasien)) as $id) {
+            DB::table('pasien')->where('id', $id)->update(['dirawat' => Inap::where('id_pasien', $id)->exists()]);
+        }
+        foreach (array_unique(array_filter($ruang)) as $id) {
+            DB::table('ruang')->where('id', $id)->update(['terpakai' => Inap::where('id_ruang', $id)->exists()]);
         }
     }
 }

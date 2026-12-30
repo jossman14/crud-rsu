@@ -1,0 +1,25 @@
+{
+    "preset": "laravel",
+    "notPath": [
+"database/migrations/2014_10_12_000000_create_users_table.php",
+"database/migrations/2014_10_12_100000_create_password_resets_table.php",
+"database/migrations/2020_11_20_093630_create_pasien_table.php",
+"database/migrations/2020_11_20_094718_create_dokter_table.php",
+"database/migrations/2020_11_20_094812_create_perawat_table.php",
+"database/migrations/2020_11_20_094927_create_ruang_table.php",
+"database/migrations/2020_11_20_095011_create_inap_table.php",
+"database/migrations/2020_11_20_095059_create_bayar_table.php",
+"database/migrations/2020_11_21_020508_add_soft_deletes_to_bayar_table.php",
+"database/migrations/2020_11_21_053002_create_penyakits_table.php",
+"database/migrations/2020_11_21_152115_create_poli_table.php",
+"database/migrations/2020_11_21_153818_add_soft_deletes_to_poli_table.php",
+"database/migrations/2020_11_22_033217_create_shift_table.php",
+"database/migrations/2020_11_24_035326_create_permission_tables.php",
+"database/migrations/2020_11_28_095827_create_roles_table.php",
+"database/migrations/2020_11_28_095931_create_permissions_table.php",
+"database/migrations/2020_11_28_095935_create_permission_role_table.php",
+"database/migrations/2020_11_30_030823_create_daftar_table.php",
+"database/migrations/2020_11_30_032746_add_soft_delete_to_daftar_table.php",
+"database/migrations/2020_11_30_100457_create_daftar_publiks_table.php"
+    ]
+}
