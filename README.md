@@ -12,7 +12,7 @@ ke BPJS Kesehatan atau SATUSEHAT (keduanya bisa dikembangkan kemudian).
 - PHP 8.4.1 atau lebih baru dengan ekstensi bawaan Laravel (`mbstring`, `openssl`, `pdo`,
   `pdo_sqlite` atau `pdo_mysql`)
 - Composer 2
-- SQLite, atau MySQL/MariaDB (belum diuji pada versi ini)
+- SQLite atau MariaDB 11 (keduanya diuji); MySQL seharusnya sama, tetapi belum diuji
 
 Tidak perlu Node.js. CSS, JavaScript, dan font ada di `public/`.
 

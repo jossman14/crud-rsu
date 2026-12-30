@@ -57,4 +57,4 @@ Audit ulang dilakukan oleh pihak yang sama dengan yang memperbaiki, bukan peninj
 - Tidak ada verifikasi dua langkah.
 - Data pasien tidak dienkripsi di tingkat kolom.
 - Riwayat git masih memuat tema dan aset lama (periksa lisensinya bila riwayat tetap publik).
-- Diuji dengan SQLite. MySQL/MariaDB belum diuji.
+- Diuji dengan SQLite dan MariaDB 11, termasuk peningkatan dari skema lama tiruan. MySQL 5.7/8 belum diuji.

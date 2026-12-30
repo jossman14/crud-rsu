@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Foundation\Testing\RefreshDatabaseState;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -10,6 +11,13 @@ use Tests\TestCase;
 
 class MigrasiTest extends TestCase
 {
+    // DDL di MySQL/MariaDB tidak ikut di-rollback; minta tes berikutnya membuat ulang skema.
+    protected function tearDown(): void
+    {
+        RefreshDatabaseState::$migrated = false;
+        parent::tearDown();
+    }
+
     /** Basis data lama: migrasi 2020 + kolom yang ditambah manual + data dengan nomor kembar. */
     public function test_peningkatan_basis_data_lama_tidak_mengubah_data(): void
     {

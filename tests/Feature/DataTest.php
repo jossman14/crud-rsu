@@ -3,14 +3,17 @@
 namespace Tests\Feature;
 
 use App\Bayar;
+use App\Dokter;
 use App\Inap;
 use App\LogAudit;
+use App\Pasien;
 use App\Penyakit;
 use App\Perawat;
 use App\Poli;
 use App\Ruang;
 use App\Shift;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
@@ -37,15 +40,16 @@ class DataTest extends TestCase
         $this->post("/$rute", [])->assertSessionHasErrors(array_keys($baru));
         $this->post("/$rute", $baru)->assertRedirect("/$rute");
         $this->assertDatabaseHas($tabel, $baru);
+        $id = DB::table($tabel)->where($baru)->value('id');
 
         $this->get("/$rute")->assertOk()->assertSee(reset($baru));
         $this->get("/$rute?q=".urlencode(reset($baru)))->assertOk()->assertSee(reset($baru));
-        $this->get("/$rute/1")->assertOk();
-        $this->get("/$rute/1/edit")->assertOk();
-        $this->put("/$rute/1", $ubah)->assertRedirect("/$rute");
+        $this->get("/$rute/$id")->assertOk();
+        $this->get("/$rute/$id/edit")->assertOk();
+        $this->put("/$rute/$id", $ubah)->assertRedirect("/$rute");
         $this->assertDatabaseHas($tabel, $ubah);
-        $this->delete("/$rute/1")->assertRedirect("/$rute");
-        $this->get("/$rute/1")->assertNotFound();
+        $this->delete("/$rute/$id")->assertRedirect("/$rute");
+        $this->get("/$rute/$id")->assertNotFound();
     }
 
     public function test_dokter_dan_perawat(): void
@@ -57,12 +61,12 @@ class DataTest extends TestCase
         $this->post('/dokter', ['nama_dokter' => 'dr. Uji', 'alamat_dokter' => 'Jalan', 'spesialisasi_dokter_id' => $spesialis->id])->assertRedirect('/dokter');
         $this->post('/perawat', ['nama_perawat' => 'Perawat Uji', 'alamat_perawat' => 'Jalan', 'jam_jaga' => $shift->id])->assertRedirect('/perawat');
         $this->get('/dokter')->assertSee('Anak');
-        $this->get('/perawat/1/edit')->assertOk();
+        $this->get('/perawat/'.Perawat::value('id').'/edit')->assertOk();
         $this->delete('/spesialisasi/'.$spesialis->id)->assertStatus(409);
 
         // PUT API dokter dulu menulis kolom yang tidak ada di tabel dokter.
         $token = $this->pengguna('admin')->createToken('uji')->plainTextToken;
-        $this->withToken($token)->putJson('/api/dokter/1', ['nama_dokter' => 'dr. Ganti'])->assertOk()
+        $this->withToken($token)->putJson('/api/dokter/'.Dokter::value('id'), ['nama_dokter' => 'dr. Ganti'])->assertOk()
             ->assertJsonPath('data.nama_dokter', 'dr. Ganti');
         $this->withToken($token)->putJson('/api/dokter/999', ['nama_dokter' => 'x'])->assertStatus(400);
     }
@@ -97,11 +101,12 @@ class DataTest extends TestCase
         $this->post('/inap', ['id_pasien' => $dua->id, 'id_ruang' => $a->id])->assertSessionHasErrors('id_ruang');
         $this->post('/inap', ['id_pasien' => $satu->id, 'id_ruang' => $b->id])->assertSessionHasErrors('id_pasien');
 
-        $this->put('/inap/1', ['id_pasien' => $satu->id, 'id_ruang' => $b->id])->assertRedirect('/inap');
+        $inap = Inap::value('id');
+        $this->put("/inap/{$inap}", ['id_pasien' => $satu->id, 'id_ruang' => $b->id])->assertRedirect('/inap');
         $this->assertSame([0, 1], [(int) $a->fresh()->terpakai, (int) $b->fresh()->terpakai]);
         $this->assertSame(1, (int) $satu->fresh()->dirawat);
 
-        $this->delete('/inap/1')->assertRedirect('/inap');
+        $this->delete("/inap/{$inap}")->assertRedirect('/inap');
         $this->assertSame([0, 0], [(int) $b->fresh()->terpakai, (int) $satu->fresh()->dirawat]);
     }
 
@@ -129,8 +134,9 @@ class DataTest extends TestCase
     {
         $petugas = $this->pengguna('petugas');
         $this->actingAs($petugas)->post('/daftar', $this->isian(['nama_pasien' => 'Sebelum']))->assertRedirect('/daftar');
-        $this->put('/daftar/1', $this->isian(['nama_pasien' => 'Sesudah Rahasia']));
-        $this->delete('/daftar/1');
+        $id = Pasien::value('id');
+        $this->put("/daftar/{$id}", $this->isian(['nama_pasien' => 'Sesudah Rahasia']));
+        $this->delete("/daftar/{$id}");
 
         $log = LogAudit::orderBy('id')->get();
         $this->assertSame(['tambah', 'ubah', 'hapus'], $log->pluck('aksi')->all());
